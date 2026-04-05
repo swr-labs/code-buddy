@@ -21,6 +21,9 @@ HUNGER_DECAY_PER_HOUR    = 5.0
 ENERGY_DECAY_PER_HOUR    = 3.0
 HAPPINESS_DECAY_PER_HOUR = 2.0
 
+# Passive energy restore per hour when hunger >= 40 (well-fed = resting)
+ENERGY_RESTORE_PER_HOUR  = 1.5
+
 # Extra happiness decay when hunger or energy is low
 LOW_STAT_HAPPINESS_PENALTY = 1.5  # multiplier applied on top when avg(hunger,energy) < 30
 
@@ -56,8 +59,11 @@ def _apply_decay(state: dict) -> dict:
     energy    = state["energy"]
     happiness = state["happiness"]
 
-    new_hunger = max(0, hunger    - HUNGER_DECAY_PER_HOUR    * hours)
-    new_energy = max(0, energy    - ENERGY_DECAY_PER_HOUR    * hours)
+    new_hunger = max(0, hunger - HUNGER_DECAY_PER_HOUR * hours)
+
+    # Energy decays, but partially restores passively when well-fed (hunger >= 40)
+    net_energy_decay = ENERGY_DECAY_PER_HOUR - (ENERGY_RESTORE_PER_HOUR if hunger >= 40 else 0)
+    new_energy = max(0, min(100, energy - net_energy_decay * hours))
 
     avg_survival = (new_hunger + new_energy) / 2
     penalty = LOW_STAT_HAPPINESS_PENALTY if avg_survival < 30 else 1.0

@@ -139,12 +139,13 @@ def feed_buddy() -> str:
 
     old_hunger = state["hunger"]
     state["hunger"] = bs.clamp_stat(state["hunger"] + 30)
+    state["energy"] = bs.clamp_stat(state["energy"] + 8)
     state["happiness"] = bs.clamp_stat(state["happiness"] + 5)
     state, leveled_up = bs.award_xp(state, 2)
     bs.save_state(state)
 
     gain = state["hunger"] - old_hunger
-    lines = [f"🍖 You feed {state['name']}. (+{gain} hunger, +5 happiness)"]
+    lines = [f"🍖 You feed {state['name']}. (+{gain} hunger, +8 energy, +5 happiness)"]
     if leveled_up:
         lines.append(_level_up_banner(state))
     lines.append("")
@@ -207,6 +208,40 @@ def pet_buddy() -> str:
         lines.append(_level_up_banner(state))
     lines.append("")
     lines.append(_render(state))
+    return "\n".join(lines)
+
+
+@mcp.tool()
+def rest_buddy() -> str:
+    """
+    Put your buddy down for a nap to restore energy.
+    Restores energy significantly but costs some happiness — they get bored resting.
+    """
+    state = bs.load_state()
+    if not state:
+        return "No buddy to rest! Hatch one first."
+
+    old_energy    = state["energy"]
+    old_happiness = state["happiness"]
+
+    state["energy"]    = bs.clamp_stat(state["energy"]    + 35)
+    state["happiness"] = bs.clamp_stat(state["happiness"] - 10)
+
+    state, leveled_up = bs.award_xp(state, 1)
+    bs.save_state(state)
+
+    energy_gain   = state["energy"]    - old_energy
+    happy_loss    = old_happiness - state["happiness"]
+
+    lines = [
+        f"💤 {state['name']} takes a nap. (+{energy_gain} energy, -{happy_loss} happiness)",
+        f"   *{state['name']} clicks claws sleepily and curls up sideways*",
+    ]
+    if leveled_up:
+        lines.append(_level_up_banner(state))
+    lines.append("")
+    lines.append(_render(state))
+    lines.append(_xp_progress(state))
     return "\n".join(lines)
 
 
